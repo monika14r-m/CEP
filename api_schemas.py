@@ -8,6 +8,7 @@ a proper 422 response instead of a server error.
 
 import math
 from typing import Annotated, List, Optional
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
@@ -20,16 +21,36 @@ MAX_BATCH_SIZE = 256
 
 
 def parse_allowed_origins(raw: Optional[str]) -> list[str]:
-    """Normalize comma-separated CORS origins.
+    """Normalize and validate comma-separated HTTP(S) CORS origins.
 
     Unset configuration keeps the development/demo wildcard. Explicit empty
-    configuration denies cross-origin access. Whitespace and empty entries
-    are ignored, and a wildcard takes precedence over other entries.
+    configuration denies cross-origin access. Entries must be origins only:
+    paths, queries, fragments, credentials, unsupported schemes and malformed
+    ports are rejected instead of being silently accepted.
     """
     if raw is None:
         return ["*"]
     origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
-    return ["*"] if "*" in origins else origins
+    if "*" in origins:
+        return ["*"]
+
+    normalized = []
+    for origin in origins:
+        parsed = urlsplit(origin)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError(f"Invalid CORS origin: {origin!r}")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError(f"CORS origins must not contain credentials: {origin!r}")
+        if parsed.path or parsed.query or parsed.fragment:
+            raise ValueError(
+                f"CORS entries must be origins without paths or query strings: {origin!r}"
+            )
+        try:
+            parsed.port
+        except ValueError as exc:
+            raise ValueError(f"Invalid port in CORS origin: {origin!r}") from exc
+        normalized.append(origin.rstrip("/"))
+    return normalized
 
 
 ThresholdValue = Annotated[
