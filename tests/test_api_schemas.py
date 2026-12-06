@@ -191,3 +191,26 @@ def test_wildcard_cors_config_allows_any_origin():
         "/health", headers={"Origin": "https://two.example"}
     )
     assert response.headers.get("access-control-allow-origin") == "*"
+
+@pytest.mark.parametrize("raw", [
+    "dashboard.example",
+    "ftp://dashboard.example",
+    "https:///missing-host",
+    "https://dashboard.example/path",
+    "https://dashboard.example?mode=live",
+    "https://dashboard.example#fragment",
+    "https://user:secret@dashboard.example",
+    "https://dashboard.example:invalid",
+])
+def test_parse_allowed_origins_rejects_non_origin_entries(raw):
+    with pytest.raises(ValueError, match="CORS"):
+        parse_allowed_origins(raw)
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("http://localhost:8000", ["http://localhost:8000"]),
+    ("https://dashboard.example/", ["https://dashboard.example"]),
+])
+def test_parse_allowed_origins_accepts_http_origins_and_trims_root_slash(raw, expected):
+    assert parse_allowed_origins(raw) == expected
+
