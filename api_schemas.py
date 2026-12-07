@@ -41,7 +41,10 @@ def parse_allowed_origins(raw: Optional[str]) -> list[str]:
             raise ValueError(f"Invalid CORS origin: {origin!r}")
         if parsed.username is not None or parsed.password is not None:
             raise ValueError(f"CORS origins must not contain credentials: {origin!r}")
-        if parsed.path or parsed.query or parsed.fragment:
+        # A single trailing slash is equivalent to the origin root and is
+        # common in environment-variable configuration. Other paths are not
+        # origins and must remain rejected.
+        if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
             raise ValueError(
                 f"CORS entries must be origins without paths or query strings: {origin!r}"
             )
