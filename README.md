@@ -1,8 +1,8 @@
-# ML-based Intrusion Detection System — end-to-end pipeline
+# CEP — Cybersecurity Event Pipeline
 
-This project turns the notebook cells into a runnable pipeline, a
-deployable inference service, and a live comparison dashboard, mapped onto
-the Task 10 architecture:
+An end-to-end machine-learning intrusion-detection prototype that trains and compares supervised and anomaly-detection models on the NSL-KDD dataset, exposes prediction APIs, and provides an analyst-style risk dashboard.
+
+CEP connects dataset preparation, model evaluation, API inference and an analyst-facing dashboard in one reproducible project. Its current data source is NSL-KDD; it is a research/demo pipeline, not a live network sensor or production SOC deployment. The architecture is mapped to the project brief:
 
 ```
 Network Traffic → Data Collection → Preprocessing → Feature Engineering →
@@ -144,7 +144,7 @@ preprocessing/model logic doesn't change — only the transport does.
 
 ## Request validation and tests
 
-The inference API validates incoming records before preprocessing:
+The inference API validates incoming records before preprocessing. **Scope boundary:** the included dashboard can display real NSL-KDD test-set records and score them through the API, but the repository does not ingest live packet captures or automatically feed analyst labels back into retraining.
 
 - Numeric feature values must be finite; unknown fields are rejected.
 - The dashboard's display-only `attack_type` and `true_label` fields remain accepted.
